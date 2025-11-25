@@ -1,0 +1,448 @@
+<div class="calendar-container">
+  <!-- Header -->
+  <div class="calendar-header">
+    <div class="header-content">
+      <h1>Agenda / Calendario</h1>
+      <p>Gestiona tus citas, reuniones, tareas y recordatorios</p>
+    </div>
+    <button class="btn-primary" (click)="openCreateModal()">
+      <span class="btn-icon">+</span>
+      Nuevo Evento
+    </button>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📅</div>
+      <div class="stat-info">
+        <h3>Eventos Hoy</h3>
+        <p class="stat-value">{{ stats.todayEvents }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏰</div>
+      <div class="stat-info">
+        <h3>Próximos Eventos</h3>
+        <p class="stat-value">{{ stats.upcomingEvents }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-info">
+        <h3>Tareas Pendientes</h3>
+        <p class="stat-value">{{ stats.pendingTasks }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✓</div>
+      <div class="stat-info">
+        <h3>Completados Hoy</h3>
+        <p class="stat-value">{{ stats.completedToday }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters and Controls -->
+  <div class="calendar-controls">
+    <div class="view-controls">
+      <button 
+        class="view-btn"
+        [class.active]="currentView === 'day'"
+        (click)="changeView('day')">
+        Día
+      </button>
+      <button 
+        class="view-btn"
+        [class.active]="currentView === 'week'"
+        (click)="changeView('week')">
+        Semana
+      </button>
+      <button 
+        class="view-btn"
+        [class.active]="currentView === 'month'"
+        (click)="changeView('month')">
+        Mes
+      </button>
+    </div>
+
+    <div class="navigation-controls">
+      <button class="nav-btn" (click)="previousPeriod()">
+        ◀
+      </button>
+      <button class="today-btn" (click)="today()">
+        Hoy
+      </button>
+      <button class="nav-btn" (click)="nextPeriod()">
+        ▶
+      </button>
+      <h2 class="current-period">{{ getMonthYear() }}</h2>
+    </div>
+
+    <div class="filter-controls">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input 
+          type="text" 
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="applyFilters()"
+          placeholder="Buscar eventos..."
+          class="search-input"
+        />
+      </div>
+      
+      <select 
+        [(ngModel)]="filterType" 
+        (ngModelChange)="applyFilters()"
+        class="filter-select">
+        <option value="all">Todos los tipos</option>
+        <option *ngFor="let type of eventTypes" [value]="type">{{ type }}</option>
+      </select>
+
+      <select 
+        [(ngModel)]="filterStatus" 
+        (ngModelChange)="applyFilters()"
+        class="filter-select">
+        <option value="all">Todos los estados</option>
+        <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Calendar Views -->
+  <div class="calendar-content">
+    
+    <!-- DAY VIEW -->
+    <div class="day-view" *ngIf="currentView === 'day'">
+      <div class="day-header">
+        <h3>{{ formatDate(currentDate) }}</h3>
+      </div>
+      
+      <div class="day-schedule">
+        <div class="hour-slot" *ngFor="let hour of dayHours">
+          <div class="hour-label">{{ hour }}</div>
+          <div class="hour-events">
+            <div 
+              *ngFor="let event of getEventsForHour(currentDate, hour)"
+              class="event-card"
+              [style.border-left-color]="event.color"
+              (click)="openEditModal(event)">
+              <div class="event-time">{{ event.startTime }} - {{ event.endTime }}</div>
+              <div class="event-title">{{ event.title }}</div>
+              <div class="event-meta">
+                <span class="badge" [ngClass]="getEventTypeClass(event.type)">
+                  {{ event.type }}
+                </span>
+                <span class="event-client" *ngIf="event.clientName">
+                  👤 {{ event.clientName }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEEK VIEW -->
+    <div class="week-view" *ngIf="currentView === 'week'">
+      <div class="week-header">
+        <div class="week-day-header time-column">Hora</div>
+        <div 
+          class="week-day-header" 
+          *ngFor="let day of weekDays"
+          [class.today]="isToday(day)">
+          <div class="day-name">{{ getDayName(day) }}</div>
+          <div class="day-number">{{ getDayNumber(day) }}</div>
+        </div>
+      </div>
+
+      <div class="week-grid">
+        <div class="hour-row" *ngFor="let hour of dayHours">
+          <div class="time-cell">{{ hour }}</div>
+          <div 
+            class="day-cell" 
+            *ngFor="let day of weekDays"
+            [class.today]="isToday(day)">
+            <div 
+              *ngFor="let event of getEventsForHour(day, hour)"
+              class="mini-event"
+              [style.background]="event.color"
+              [title]="event.title"
+              (click)="openEditModal(event)">
+              <span class="mini-event-title">{{ event.title }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTH VIEW -->
+    <div class="month-view" *ngIf="currentView === 'month'">
+      <div class="month-header">
+        <div class="month-day-header" *ngFor="let day of ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']">
+          {{ day }}
+        </div>
+      </div>
+
+      <div class="month-grid">
+        <div 
+          class="month-day" 
+          *ngFor="let day of monthDays"
+          [class.today]="isToday(day)"
+          [class.other-month]="!isCurrentMonth(day)">
+          <div class="day-number">{{ getDayNumber(day) }}</div>
+          <div class="day-events">
+            <div 
+              *ngFor="let event of getEventsForDay(day); let i = index"
+              class="month-event"
+              [style.background]="event.color"
+              [title]="event.title + ' - ' + event.startTime"
+              (click)="openEditModal(event)"
+              [class.hidden]="i >= 3">
+              <span class="month-event-time">{{ event.startTime }}</span>
+              <span class="month-event-title">{{ event.title }}</span>
+            </div>
+            <div 
+              class="more-events" 
+              *ngIf="getEventsForDay(day).length > 3">
+              +{{ getEventsForDay(day).length - 3 }} más
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Events List Sidebar -->
+    <aside class="events-sidebar">
+      <h3>Próximos Eventos</h3>
+      <div class="events-list">
+        <div 
+          *ngFor="let event of filteredEvents.slice(0, 10)"
+          class="event-list-item"
+          [style.border-left-color]="event.color"
+          (click)="openEditModal(event)">
+          <div class="event-list-header">
+            <strong>{{ event.title }}</strong>
+            <button 
+              class="delete-btn"
+              (click)="deleteEvent(event); $event.stopPropagation()"
+              title="Eliminar">
+              🗑️
+            </button>
+          </div>
+          <div class="event-list-info">
+            <span class="event-date">📅 {{ formatShortDate(event.startDate) }}</span>
+            <span class="event-time">⏰ {{ event.startTime }}</span>
+          </div>
+          <div class="event-list-meta">
+            <span class="badge small" [ngClass]="getEventTypeClass(event.type)">
+              {{ event.type }}
+            </span>
+            <span class="badge small" [ngClass]="getPriorityClass(event.priority)">
+              {{ event.priority }}
+            </span>
+            <span class="badge small" [ngClass]="getStatusClass(event.status)">
+              {{ event.status }}
+            </span>
+          </div>
+          <p class="event-description" *ngIf="event.clientName">
+            👤 {{ event.clientName }}
+          </p>
+        </div>
+
+        <div class="empty-events" *ngIf="filteredEvents.length === 0">
+          <p>No hay eventos programados</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        <span *ngIf="!isEditMode">Nuevo Evento</span>
+        <span *ngIf="isEditMode">Editar Evento</span>
+      </h2>
+      <button class="btn-close" (click)="closeModal()">×</button>
+    </div>
+
+    <form class="modal-body" (ngSubmit)="saveEvent()">
+      <!-- Basic Information -->
+      <div class="form-section">
+        <h3>Información del Evento</h3>
+        
+        <div class="form-group">
+          <label for="title">Título del Evento *</label>
+          <input 
+            type="text"
+            id="title"
+            [(ngModel)]="eventForm.title"
+            name="title"
+            placeholder="Ej: Reunión con cliente"
+            required 
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="description">Descripción</label>
+          <textarea 
+            id="description"
+            [(ngModel)]="eventForm.description"
+            name="description"
+            placeholder="Detalles del evento..."
+            rows="3"
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="type">Tipo de Evento *</label>
+            <select 
+              id="type"
+              [(ngModel)]="eventForm.type"
+              name="type"
+              required>
+              <option *ngFor="let type of eventTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="priority">Prioridad</label>
+            <select 
+              id="priority"
+              [(ngModel)]="eventForm.priority"
+              name="priority">
+              <option *ngFor="let priority of priorities" [value]="priority">{{ priority }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="status">Estado</label>
+            <select 
+              id="status"
+              [(ngModel)]="eventForm.status"
+              name="status">
+              <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Date and Time -->
+      <div class="form-section">
+        <h3>Fecha y Hora</h3>
+        
+        <div class="form-group">
+          <label for="date">Fecha *</label>
+          <input 
+            type="date"
+            id="date"
+            [(ngModel)]="eventForm.date"
+            name="date"
+            required 
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="startTime">Hora de Inicio *</label>
+            <input 
+              type="time"
+              id="startTime"
+              [(ngModel)]="eventForm.startTime"
+              name="startTime"
+              required 
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="endTime">Hora de Fin *</label>
+            <input 
+              type="time"
+              id="endTime"
+              [(ngModel)]="eventForm.endTime"
+              name="endTime"
+              required 
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input 
+              type="checkbox"
+              [(ngModel)]="eventForm.allDay"
+              name="allDay"
+            />
+            <span>Todo el día</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Client and Location -->
+      <div class="form-section">
+        <h3>Detalles Adicionales</h3>
+        
+        <div class="form-group">
+          <label for="client">Cliente (Opcional)</label>
+          <select 
+            id="client"
+            [(ngModel)]="eventForm.clientId"
+            name="client">
+            <option value="">-- Seleccionar cliente --</option>
+            <option *ngFor="let client of availableClients" [value]="client.id">
+              {{ client.name }}
+            </option>
+          </select>
+          <small class="field-hint">Vincula este evento con un cliente</small>
+        </div>
+
+        <div class="form-group">
+          <label for="location">Ubicación</label>
+          <input 
+            type="text"
+            id="location"
+            [(ngModel)]="eventForm.location"
+            name="location"
+            placeholder="Ej: Oficina principal, Zoom, etc."
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="reminder">Recordatorio</label>
+          <select 
+            id="reminder"
+            [(ngModel)]="eventForm.reminderMinutes"
+            name="reminder">
+            <option *ngFor="let option of reminderOptions" [value]="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+          <small class="field-hint">Recibirás una notificación antes del evento</small>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeModal()">
+          Cancelar
+        </button>
+        <button 
+          type="button" 
+          class="btn-danger" 
+          (click)="deleteEvent(selectedEvent!); closeModal()"
+          *ngIf="isEditMode">
+          Eliminar
+        </button>
+        <button 
+          type="submit"
+          class="btn-primary"
+          [disabled]="!isFormValid()">
+          {{ isEditMode ? 'Actualizar' : 'Crear' }} Evento
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\src",
+    "\\src\\app",
+    "\\src\\app\\features",
+    "\\src\\app\\features\\auth",
+    "\\src\\app\\features\\auth\\login",
+    "\\src\\app\\features\\dashboard",
+    "\\src\\app\\features\\dashboard\\views",
+    "\\src\\app\\features\\dashboard\\views\\home",
+    "\\src\\app\\features\\dashboard\\views\\messages"
+  ],
+  "SelectedNode": "\\src\\app\\features\\auth\\login\\login.component.ts",
+  "PreviewInSolutionExplorer": false
+}

@@ -1,0 +1,273 @@
+<div class="messages-container">
+  <!-- Header -->
+  <div class="messages-header">
+    <div class="header-content">
+      <h1>Bandeja de Mensajes</h1>
+      <p>Gestiona las conversaciones con tus clientes desde todos los canales</p>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">💬</div>
+      <div class="stat-info">
+        <h3>Total Conversaciones</h3>
+        <p class="stat-value">{{ stats.totalConversations }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔔</div>
+      <div class="stat-info">
+        <h3>Mensajes Sin Leer</h3>
+        <p class="stat-value">{{ stats.unreadMessages }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⚡</div>
+      <div class="stat-info">
+        <h3>Conversaciones Activas</h3>
+        <p class="stat-value">{{ stats.activeConversations }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✓</div>
+      <div class="stat-info">
+        <h3>Resueltas Hoy</h3>
+        <p class="stat-value">{{ stats.resolvedToday }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <div class="messages-content">
+    <!-- Sidebar with conversation list -->
+    <aside class="conversations-sidebar">
+      <!-- Search and Filters -->
+      <div class="sidebar-header">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="applyFilters()"
+            placeholder="Buscar conversaciones..."
+            class="search-input"
+          />
+        </div>
+
+        <div class="filters-section">
+          <select 
+            [(ngModel)]="filterChannel" 
+            (ngModelChange)="applyFilters()"
+            class="filter-select">
+            <option value="all">Todos los canales</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="email">Email</option>
+            <option value="instagram">Instagram</option>
+            <option value="facebook">Facebook</option>
+          </select>
+
+          <select 
+            [(ngModel)]="filterStatus" 
+            (ngModelChange)="applyFilters()"
+            class="filter-select">
+            <option value="all">Todos los estados</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+          </select>
+
+          <select 
+            [(ngModel)]="filterType" 
+            (ngModelChange)="applyFilters()"
+            class="filter-select">
+            <option value="all">Todos</option>
+            <option value="unread">No leídos</option>
+            <option value="high-priority">Alta prioridad</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Conversations List -->
+      <div class="conversations-list">
+        <div 
+          *ngFor="let conv of filteredConversations"
+          class="conversation-item"
+          [class.active]="selectedConversation?.id === conv.id"
+          [class.unread]="conv.unreadCount > 0"
+          (click)="selectConversation(conv)">
+          
+          <div class="conversation-avatar">
+            <span class="avatar-icon">{{ conv.clientAvatar || '👤' }}</span>
+            <span 
+              class="channel-badge" 
+              [style.background]="getChannelColor(conv.channel)"
+              [title]="conv.channel">
+              {{ getChannelIcon(conv.channel) }}
+            </span>
+          </div>
+
+          <div class="conversation-info">
+            <div class="conversation-header">
+              <h4 class="client-name">{{ conv.clientName }}</h4>
+              <span class="time">{{ formatTime(conv.lastMessageTime) }}</span>
+            </div>
+            <div class="conversation-preview">
+              <p class="last-message">{{ conv.lastMessage }}</p>
+              <span class="unread-badge" *ngIf="conv.unreadCount > 0">
+                {{ conv.unreadCount }}
+              </span>
+            </div>
+            <div class="conversation-meta">
+              <span class="badge" [ngClass]="getStatusClass(conv.status)">
+                {{ conv.status }}
+              </span>
+              <span class="badge" [ngClass]="getPriorityClass(conv.priority)">
+                {{ conv.priority }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-conversations" *ngIf="filteredConversations.length === 0">
+          <div class="empty-icon">💬</div>
+          <p>No se encontraron conversaciones</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main chat area -->
+    <main class="chat-area">
+      <!-- No conversation selected -->
+      <div class="no-conversation" *ngIf="!selectedConversation">
+        <div class="no-conversation-content">
+          <div class="welcome-icon">💬</div>
+          <h2>Selecciona una conversación</h2>
+          <p>Elige una conversación de la lista para comenzar a chatear</p>
+        </div>
+      </div>
+
+      <!-- Conversation selected -->
+      <div class="chat-container" *ngIf="selectedConversation">
+        <!-- Chat Header -->
+        <div class="chat-header">
+          <div class="chat-client-info">
+            <span class="chat-avatar">{{ selectedConversation.clientAvatar || '👤' }}</span>
+            <div class="chat-client-details">
+              <h3>{{ selectedConversation.clientName }}</h3>
+              <div class="chat-meta">
+                <span 
+                  class="channel-tag"
+                  [style.background]="getChannelColor(selectedConversation.channel)">
+                  {{ getChannelIcon(selectedConversation.channel) }} {{ selectedConversation.channel }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-actions">
+            <select 
+              [(ngModel)]="selectedConversation.status"
+              (ngModelChange)="changeConversationStatus($event)"
+              class="status-select">
+              <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="messages-area">
+          <div 
+            *ngFor="let message of selectedConversation.messages"
+            class="message-wrapper"
+            [class.sent]="message.type === 'Enviado'"
+            [class.received]="message.type === 'Recibido'">
+            
+            <div class="message-bubble">
+              <p class="message-content">{{ message.content }}</p>
+              <span class="message-time">{{ formatMessageTime(message.timestamp) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+          <!-- AI Suggestions -->
+          <div class="suggestions-panel" *ngIf="showAISuggestions && aiSuggestions.length > 0">
+            <div class="suggestions-header">
+              <span class="ai-icon">🤖</span>
+              <h4>Sugerencias de IA</h4>
+              <button class="close-suggestions" (click)="showAISuggestions = false">×</button>
+            </div>
+            <div class="suggestions-list">
+              <button 
+                *ngFor="let suggestion of aiSuggestions"
+                class="suggestion-item"
+                (click)="useAISuggestion(suggestion)">
+                <span class="suggestion-text">{{ suggestion.content }}</span>
+                <span class="confidence-badge">{{ (suggestion.confidence * 100).toFixed(0) }}%</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Reply Templates -->
+          <div class="templates-panel" *ngIf="showTemplates">
+            <div class="templates-header">
+              <span class="template-icon">📝</span>
+              <h4>Respuestas Rápidas</h4>
+              <button class="close-templates" (click)="showTemplates = false">×</button>
+            </div>
+            <div class="templates-list">
+              <button 
+                *ngFor="let template of quickReplyTemplates"
+                class="template-item"
+                (click)="useTemplate(template)">
+                <strong>{{ template.title }}</strong>
+                <p>{{ template.content }}</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Input Toolbar -->
+          <div class="input-toolbar">
+            <button 
+              class="toolbar-btn"
+              [class.active]="showTemplates"
+              (click)="showTemplates = !showTemplates; showAISuggestions = false"
+              title="Respuestas rápidas">
+              📝
+            </button>
+            <button 
+              class="toolbar-btn"
+              [class.active]="showAISuggestions"
+              (click)="showAISuggestions = !showAISuggestions; showTemplates = false"
+              title="Sugerencias de IA">
+              🤖
+            </button>
+            <button class="toolbar-btn" title="Adjuntar archivo">
+              📎
+            </button>
+            <button class="toolbar-btn" title="Emoji">
+              😊
+            </button>
+          </div>
+
+          <!-- Message Input -->
+          <div class="message-input-container">
+            <textarea [(ngModel)]="newMessage"
+                      (keydown)="handleKeyDown($event)"
+                      placeholder="Escribe un mensaje..."
+                      class="message-input"
+                      rows="2"></textarea>
+            <button 
+              class="send-btn"
+              [disabled]="!newMessage.trim()"
+              (click)="sendMessage()">
+              <span class="send-icon">➤</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>

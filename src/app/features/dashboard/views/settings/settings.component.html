@@ -1,0 +1,798 @@
+<div class="settings-container">
+  <!-- Header -->
+  <div class="settings-header">
+    <div class="header-content">
+      <h1>Configuración</h1>
+      <p>Administra tu cuenta, canales y preferencias del sistema</p>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="settings-nav">
+    <button 
+      class="nav-tab"
+      [class.active]="activeSection === 'channels'"
+      (click)="changeSection('channels')">
+      <span class="tab-icon">🔌</span>
+      <span class="tab-label">Canales</span>
+    </button>
+    <button 
+      class="nav-tab"
+      [class.active]="activeSection === 'profile'"
+      (click)="changeSection('profile')">
+      <span class="tab-icon">👤</span>
+      <span class="tab-label">Perfil</span>
+    </button>
+    <button 
+      class="nav-tab"
+      [class.active]="activeSection === 'notifications'"
+      (click)="changeSection('notifications')">
+      <span class="tab-icon">🔔</span>
+      <span class="tab-label">Notificaciones</span>
+    </button>
+    <button 
+      class="nav-tab"
+      [class.active]="activeSection === 'automation'"
+      (click)="changeSection('automation')">
+      <span class="tab-icon">⚡</span>
+      <span class="tab-label">Automatización</span>
+    </button>
+    <button 
+      class="nav-tab"
+      [class.active]="activeSection === 'security'"
+      (click)="changeSection('security')">
+      <span class="tab-icon">🔒</span>
+      <span class="tab-label">Seguridad</span>
+    </button>
+  </div>
+
+  <!-- Content Sections -->
+  <div class="settings-content">
+    
+    <!-- CHANNELS SECTION -->
+    <div class="section" *ngIf="activeSection === 'channels'">
+      <div class="section-header">
+        <h2>Gestión de Canales</h2>
+        <p>Conecta y administra tus canales de comunicación</p>
+      </div>
+
+      <div class="channels-grid">
+        <div 
+          class="channel-card"
+          *ngFor="let channel of channels"
+          [class.connected]="channel.connected">
+          
+          <div class="channel-header">
+            <div class="channel-icon" [style.background]="channel.color">
+              {{ channel.icon }}
+            </div>
+            <div class="channel-info">
+              <h3>{{ channel.name }}</h3>
+              <span 
+                class="status-badge"
+                [class.connected]="channel.connected"
+                [class.disconnected]="!channel.connected">
+                {{ channel.connected ? 'Conectado' : 'Desconectado' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="channel-body" *ngIf="channel.connected">
+            <div class="channel-detail">
+              <span class="detail-label">Cuenta:</span>
+              <span class="detail-value">{{ channel.account }}</span>
+            </div>
+            <div class="channel-detail">
+              <span class="detail-label">Conectado desde:</span>
+              <span class="detail-value">{{ formatDate(channel.connectedAt!) }}</span>
+            </div>
+            <div class="channel-detail">
+              <span class="detail-label">Mensajes:</span>
+              <span class="detail-value">{{ channel.messagesCount }} mensajes</span>
+            </div>
+          </div>
+
+          <div class="channel-body empty" *ngIf="!channel.connected">
+            <p>Este canal no está conectado. Conéctalo para empezar a recibir mensajes.</p>
+          </div>
+
+          <div class="channel-actions">
+            <button 
+              class="btn-secondary"
+              *ngIf="channel.connected"
+              (click)="testChannel(channel)">
+              Probar Conexión
+            </button>
+            <button 
+              class="btn-primary"
+              *ngIf="!channel.connected"
+              (click)="openConnectionModal(channel)">
+              Conectar
+            </button>
+            <button 
+              class="btn-danger"
+              *ngIf="channel.connected"
+              (click)="disconnectChannel(channel)">
+              Desconectar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE SECTION -->
+    <div class="section" *ngIf="activeSection === 'profile'">
+      <div class="section-header">
+        <h2>Perfil de Usuario y Empresa</h2>
+        <p>Actualiza tu información personal y de tu empresa</p>
+      </div>
+
+      <form class="settings-form" (ngSubmit)="saveProfile()">
+        <!-- User Information -->
+        <div class="form-section">
+          <h3>Información Personal</h3>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="userName">Nombre Completo</label>
+              <input 
+                type="text"
+                id="userName"
+                [(ngModel)]="userProfile.name"
+                name="userName"
+                placeholder="Ej: Juan Pérez"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="userEmail">Correo Electrónico</label>
+              <input 
+                type="email"
+                id="userEmail"
+                [(ngModel)]="userProfile.email"
+                name="userEmail"
+                placeholder="correo@ejemplo.com"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="userPhone">Teléfono</label>
+              <input 
+                type="tel"
+                id="userPhone"
+                [(ngModel)]="userProfile.phone"
+                name="userPhone"
+                placeholder="+57 300 123 4567"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="timezone">Zona Horaria</label>
+              <select 
+                id="timezone"
+                [(ngModel)]="userProfile.timezone"
+                name="timezone">
+                <option *ngFor="let tz of timezones" [value]="tz">{{ tz }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Company Information -->
+        <div class="form-section">
+          <h3>Información de la Empresa</h3>
+          
+          <div class="form-group">
+            <label for="companyName">Nombre de la Empresa</label>
+            <input 
+              type="text"
+              id="companyName"
+              [(ngModel)]="userProfile.companyName"
+              name="companyName"
+              placeholder="Ej: Mi Empresa S.A.S"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="companyAddress">Dirección</label>
+            <input 
+              type="text"
+              id="companyAddress"
+              [(ngModel)]="userProfile.companyAddress"
+              name="companyAddress"
+              placeholder="Dirección completa"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="companyPhone">Teléfono de Empresa</label>
+              <input 
+                type="tel"
+                id="companyPhone"
+                [(ngModel)]="userProfile.companyPhone"
+                name="companyPhone"
+                placeholder="+57 (1) 234 5678"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="companyEmail">Email de Empresa</label>
+              <input 
+                type="email"
+                id="companyEmail"
+                [(ngModel)]="userProfile.companyEmail"
+                name="companyEmail"
+                placeholder="info@empresa.com"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button 
+            type="submit" 
+            class="btn-primary"
+            [disabled]="savingChanges">
+            {{ savingChanges ? 'Guardando...' : 'Guardar Cambios' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- NOTIFICATIONS SECTION -->
+    <div class="section" *ngIf="activeSection === 'notifications'">
+      <div class="section-header">
+        <h2>Preferencias de Notificaciones</h2>
+        <p>Configura cómo y cuándo deseas recibir notificaciones</p>
+      </div>
+
+      <form class="settings-form" (ngSubmit)="saveNotificationSettings()">
+        <!-- Notification Channels -->
+        <div class="form-section">
+          <h3>Canales de Notificación</h3>
+          
+          <div class="toggle-group">
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">📧</span>
+                <div class="toggle-text">
+                  <strong>Notificaciones por Email</strong>
+                  <small>Recibe notificaciones en tu correo electrónico</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="notificationSettings.emailNotifications"
+                  name="emailNotifications"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">💬</span>
+                <div class="toggle-text">
+                  <strong>Notificaciones por SMS</strong>
+                  <small>Recibe alertas importantes por mensaje de texto</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="notificationSettings.smsNotifications"
+                  name="smsNotifications"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">🔔</span>
+                <div class="toggle-text">
+                  <strong>Notificaciones Push</strong>
+                  <small>Recibe notificaciones en el navegador</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="notificationSettings.pushNotifications"
+                  name="pushNotifications"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+          </div>
+        </div>
+
+        <!-- Notification Types -->
+        <div class="form-section">
+          <h3>Tipos de Notificaciones</h3>
+          
+          <div class="checkbox-group">
+            <label class="checkbox-item">
+              <input 
+                type="checkbox"
+                [(ngModel)]="notificationSettings.notifyNewMessages"
+                name="notifyNewMessages"
+              />
+              <span>Nuevos mensajes de clientes</span>
+            </label>
+
+            <label class="checkbox-item">
+              <input 
+                type="checkbox"
+                [(ngModel)]="notificationSettings.notifyNewClients"
+                name="notifyNewClients"
+              />
+              <span>Nuevos clientes registrados</span>
+            </label>
+
+            <label class="checkbox-item">
+              <input 
+                type="checkbox"
+                [(ngModel)]="notificationSettings.notifyReminders"
+                name="notifyReminders"
+              />
+              <span>Recordatorios de eventos y citas</span>
+            </label>
+
+            <label class="checkbox-item">
+              <input 
+                type="checkbox"
+                [(ngModel)]="notificationSettings.notifySystemUpdates"
+                name="notifySystemUpdates"
+              />
+              <span>Actualizaciones del sistema</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quiet Hours -->
+        <div class="form-section">
+          <h3>Horario Silencioso</h3>
+          <p class="section-description">
+            No recibirás notificaciones durante este horario
+          </p>
+          
+          <label class="toggle-item">
+            <div class="toggle-info">
+              <span class="toggle-icon">🌙</span>
+              <div class="toggle-text">
+                <strong>Activar Horario Silencioso</strong>
+              </div>
+            </div>
+            <label class="switch">
+              <input 
+                type="checkbox"
+                [(ngModel)]="notificationSettings.quietHoursEnabled"
+                name="quietHoursEnabled"
+              />
+              <span class="slider"></span>
+            </label>
+          </label>
+
+          <div 
+            class="form-row"
+            *ngIf="notificationSettings.quietHoursEnabled">
+            <div class="form-group">
+              <label for="quietStart">Hora de Inicio</label>
+              <input 
+                type="time"
+                id="quietStart"
+                [(ngModel)]="notificationSettings.quietHoursStart"
+                name="quietHoursStart"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="quietEnd">Hora de Fin</label>
+              <input 
+                type="time"
+                id="quietEnd"
+                [(ngModel)]="notificationSettings.quietHoursEnd"
+                name="quietHoursEnd"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button 
+            type="submit" 
+            class="btn-primary"
+            [disabled]="savingChanges">
+            {{ savingChanges ? 'Guardando...' : 'Guardar Configuración' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- AUTOMATION SECTION -->
+    <div class="section" *ngIf="activeSection === 'automation'">
+      <div class="section-header">
+        <h2>Automatización</h2>
+        <p>Configura respuestas automáticas y comportamientos del sistema</p>
+      </div>
+
+      <form class="settings-form" (ngSubmit)="saveAutomationSettings()">
+        <!-- Auto Response -->
+        <div class="form-section">
+          <h3>Respuesta Automática</h3>
+          
+          <label class="toggle-item">
+            <div class="toggle-info">
+              <span class="toggle-icon">🤖</span>
+              <div class="toggle-text">
+                <strong>Activar Respuesta Automática</strong>
+                <small>Responde automáticamente a nuevos mensajes</small>
+              </div>
+            </div>
+            <label class="switch">
+              <input 
+                type="checkbox"
+                [(ngModel)]="automationSettings.autoResponseEnabled"
+                name="autoResponseEnabled"
+              />
+              <span class="slider"></span>
+            </label>
+          </label>
+
+          <div *ngIf="automationSettings.autoResponseEnabled">
+            <div class="form-group">
+              <label for="autoMessage">Mensaje Automático</label>
+              <textarea 
+                id="autoMessage"
+                [(ngModel)]="automationSettings.autoResponseMessage"
+                name="autoResponseMessage"
+                rows="3"
+                placeholder="Escribe tu mensaje automático..."
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="autoDelay">Retraso en Envío (segundos)</label>
+              <input 
+                type="number"
+                id="autoDelay"
+                [(ngModel)]="automationSettings.autoResponseDelay"
+                name="autoResponseDelay"
+                min="0"
+                max="60"
+              />
+              <small class="field-hint">
+                Tiempo de espera antes de enviar la respuesta automática
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Features -->
+        <div class="form-section">
+          <h3>Funciones de IA</h3>
+          
+          <div class="toggle-group">
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">✨</span>
+                <div class="toggle-text">
+                  <strong>Sugerencias de IA</strong>
+                  <small>Obtén sugerencias inteligentes para responder mensajes</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="automationSettings.aiSuggestionsEnabled"
+                  name="aiSuggestionsEnabled"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">🎯</span>
+                <div class="toggle-text">
+                  <strong>Asignación Automática</strong>
+                  <small>Asigna automáticamente conversaciones a usuarios</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="automationSettings.autoAssignEnabled"
+                  name="autoAssignEnabled"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+          </div>
+        </div>
+
+        <!-- Working Hours -->
+        <div class="form-section">
+          <h3>Horario Laboral</h3>
+          
+          <label class="toggle-item">
+            <div class="toggle-info">
+              <span class="toggle-icon">⏰</span>
+              <div class="toggle-text">
+                <strong>Activar Horario Laboral</strong>
+                <small>Define tu horario de atención</small>
+              </div>
+            </div>
+            <label class="switch">
+              <input 
+                type="checkbox"
+                [(ngModel)]="automationSettings.workingHoursEnabled"
+                name="workingHoursEnabled"
+              />
+              <span class="slider"></span>
+            </label>
+          </label>
+
+          <div *ngIf="automationSettings.workingHoursEnabled">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="workStart">Hora de Inicio</label>
+                <input 
+                  type="time"
+                  id="workStart"
+                  [(ngModel)]="automationSettings.workingHoursStart"
+                  name="workingHoursStart"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="workEnd">Hora de Fin</label>
+                <input 
+                  type="time"
+                  id="workEnd"
+                  [(ngModel)]="automationSettings.workingHoursEnd"
+                  name="workingHoursEnd"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Días Laborales</label>
+              <div class="days-selector">
+                <button 
+                  type="button"
+                  *ngFor="let day of weekDays"
+                  class="day-btn"
+                  [class.selected]="isWorkingDay(day)"
+                  (click)="toggleWorkingDay(day)">
+                  {{ day.substring(0, 3) }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button 
+            type="submit" 
+            class="btn-primary"
+            [disabled]="savingChanges">
+            {{ savingChanges ? 'Guardando...' : 'Guardar Configuración' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SECURITY SECTION -->
+    <div class="section" *ngIf="activeSection === 'security'">
+      <div class="section-header">
+        <h2>Seguridad y Privacidad</h2>
+        <p>Protege tu cuenta y gestiona tus datos</p>
+      </div>
+
+      <form class="settings-form" (ngSubmit)="saveSecuritySettings()">
+        <!-- Authentication -->
+        <div class="form-section">
+          <h3>Autenticación</h3>
+          
+          <div class="toggle-group">
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">🔐</span>
+                <div class="toggle-text">
+                  <strong>Autenticación de Dos Factores</strong>
+                  <small>Añade una capa extra de seguridad a tu cuenta</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="securitySettings.twoFactorEnabled"
+                  name="twoFactorEnabled"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+
+            <label class="toggle-item">
+              <div class="toggle-info">
+                <span class="toggle-icon">🔔</span>
+                <div class="toggle-text">
+                  <strong>Notificaciones de Inicio de Sesión</strong>
+                  <small>Recibe alertas cuando alguien acceda a tu cuenta</small>
+                </div>
+              </div>
+              <label class="switch">
+                <input 
+                  type="checkbox"
+                  [(ngModel)]="securitySettings.loginNotifications"
+                  name="loginNotifications"
+                />
+                <span class="slider"></span>
+              </label>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="sessionTimeout">Tiempo de Expiración de Sesión</label>
+            <select 
+              id="sessionTimeout"
+              [(ngModel)]="securitySettings.sessionTimeout"
+              name="sessionTimeout">
+              <option 
+                *ngFor="let option of sessionTimeouts" 
+                [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <small class="field-hint">
+              Tu sesión se cerrará automáticamente después de este tiempo de inactividad
+            </small>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-section">
+          <h3>Contraseña</h3>
+          
+          <div class="action-item">
+            <div class="action-info">
+              <strong>Cambiar Contraseña</strong>
+              <small>Actualiza tu contraseña regularmente para mayor seguridad</small>
+            </div>
+            <button 
+              type="button"
+              class="btn-secondary"
+              (click)="changePassword()">
+              Cambiar
+            </button>
+          </div>
+
+          <label class="checkbox-item">
+            <input 
+              type="checkbox"
+              [(ngModel)]="securitySettings.passwordChangeRequired"
+              name="passwordChangeRequired"
+            />
+            <span>Requerir cambio de contraseña cada 90 días</span>
+          </label>
+        </div>
+
+        <!-- Data Management -->
+        <div class="form-section">
+          <h3>Gestión de Datos</h3>
+          
+          <div class="action-item">
+            <div class="action-info">
+              <strong>Exportar Mis Datos</strong>
+              <small>Descarga una copia de toda tu información</small>
+            </div>
+            <button 
+              type="button"
+              class="btn-secondary"
+              (click)="exportData()">
+              Exportar
+            </button>
+          </div>
+
+          <div class="action-item danger">
+            <div class="action-info">
+              <strong>Eliminar Mi Cuenta</strong>
+              <small>Esta acción es irreversible y eliminará todos tus datos</small>
+            </div>
+            <button 
+              type="button"
+              class="btn-danger"
+              (click)="requestDataDeletion()">
+              Eliminar
+            </button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button 
+            type="submit" 
+            class="btn-primary"
+            [disabled]="savingChanges">
+            {{ savingChanges ? 'Guardando...' : 'Guardar Configuración' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- Connection Modal -->
+<div class="modal-overlay" *ngIf="showConnectionModal" (click)="closeConnectionModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        Conectar {{ selectedChannel?.name }}
+      </h2>
+      <button class="btn-close" (click)="closeConnectionModal()">×</button>
+    </div>
+
+    <form class="modal-body" (ngSubmit)="connectChannel()">
+      <div class="alert-info">
+        <span class="alert-icon">ℹ️</span>
+        <p>
+          Para conectar {{ selectedChannel?.name }}, necesitas proporcionar tus credenciales de API.
+          Estas credenciales las puedes obtener desde el panel de desarrolladores de {{ selectedChannel?.name }}.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="accountId">ID de Cuenta / Número de Teléfono</label>
+        <input 
+          type="text"
+          id="accountId"
+          [(ngModel)]="connectionForm.accountId"
+          name="accountId"
+          placeholder="Ej: +57 300 123 4567"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="apiKey">API Key</label>
+        <input 
+          type="text"
+          id="apiKey"
+          [(ngModel)]="connectionForm.apiKey"
+          name="apiKey"
+          placeholder="Tu API Key"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="apiSecret">API Secret</label>
+        <input 
+          type="password"
+          id="apiSecret"
+          [(ngModel)]="connectionForm.apiSecret"
+          name="apiSecret"
+          placeholder="Tu API Secret"
+          required
+        />
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeConnectionModal()">
+          Cancelar
+        </button>
+        <button 
+          type="submit"
+          class="btn-primary">
+          Conectar Canal
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
